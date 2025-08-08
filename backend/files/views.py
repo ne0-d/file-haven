@@ -133,9 +133,9 @@ class FileViewSet(mixins.CreateModelMixin,
     @action(detail=False, methods=['get'], url_path='file_types')
     def file_types(self, request):
         """Return a list of unique file MIME types for the user's files."""
-        unique_types = self.get_queryset()\
-            .values_list('physical_file__file_type', flat=True)\
-            .distinct()
-        return Response(list(unique_types))
+        all_types = self.get_queryset()\
+            .values_list('physical_file__file_type', flat=True)
+        unique_sorted_types = sorted(list(set(all_types)))
+        return Response(list(unique_sorted_types))
     
         

@@ -6,6 +6,7 @@ import {
   EyeIcon,
   TrashIcon,
   DocumentIcon,
+  ArrowDownTrayIcon,
   LinkIcon
 } from '@heroicons/react/24/outline';
 import { useFiles } from '../contexts/FileContext';
@@ -25,7 +26,6 @@ const FileList = () => {
     setSort, 
     clearFilters,
     deleteFile,
-    loadFiles
   } = useFiles();
 
   const [showFilters, setShowFilters] = useState(false);
@@ -262,18 +262,16 @@ const FileList = () => {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end space-x-2">
-                        {file.file && (
-                          <a
-                            href={file.file}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary-600 hover:text-primary-900"
-                            title="View file"
-                          >
-                            <EyeIcon className="h-4 w-4" />
-                          </a>
-                        )}
+                    <div className="flex items-center justify-end space-x-3">
+                        {/* Download Link (with original filename) */}
+                        <a
+                          href={file.file}
+                          download={file.original_filename} // <-- This is the magic attribute
+                          className="text-primary-600 hover:text-primary-900"
+                          title={`Download ${file.original_filename}`}
+                        >
+                          <ArrowDownTrayIcon className="h-5 w-5" />
+                        </a>
                         <button
                           onClick={() => handleDelete(file.id, file.original_filename)}
                           className="text-danger-600 hover:text-danger-900"

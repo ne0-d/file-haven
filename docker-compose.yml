@@ -16,8 +16,8 @@ services:
       - DEBUG=True
       - SECRET_KEY=insecure-dev-only-key
       - DATABASE_URL=sqlite:////app/data/db.sqlite3
-      - API_THROTTLE_NUM_CALLS=5
-      - API_THROTTLE_PERIOD_SECONDS=3
+      - API_THROTTLE_NUM_CALLS=2
+      - API_THROTTLE_PERIOD_SECONDS=1
       - USER_STORAGE_LIMIT_MB=1024
     restart: always
 
@@ -29,6 +29,9 @@ services:
       - "3000:80"
     depends_on:
       - backend
+    volumes:
+      - backend_storage:/media:ro
+
     restart: always
 
 volumes:
