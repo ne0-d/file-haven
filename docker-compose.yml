@@ -3,15 +3,32 @@ services:
     build: 
       context: ./backend
       dockerfile: Dockerfile
+    # env_file:
+    #   - .env    
+    # We can use a .env file to load environment variables, added .sample.env for reference
     ports:
       - "8000:8000"
     volumes:
       - backend_storage:/app/media
       - backend_static:/app/staticfiles
-      - backend_data:/app/data
+      - ./backend/data:/app/data
     environment:
-      - DJANGO_DEBUG=True
-      - DJANGO_SECRET_KEY=insecure-dev-only-key
+      - DEBUG=True
+      - SECRET_KEY=insecure-dev-only-key
+      - DATABASE_URL=sqlite:////app/data/db.sqlite3
+      - API_THROTTLE_NUM_CALLS=5
+      - API_THROTTLE_PERIOD_SECONDS=3
+      - USER_STORAGE_LIMIT_MB=1024
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
     restart: always
 
 volumes:

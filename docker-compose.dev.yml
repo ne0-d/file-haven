@@ -1,0 +1,42 @@
+services:
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - backend_storage:/app/media
+      - backend_static:/app/staticfiles
+      - backend_data:/app/data
+    environment:
+      - DEBUG=True
+      - SECRET_KEY=insecure-dev-only-key
+      - DATABASE_URL=sqlite:///app/data/db.sqlite3
+      - API_THROTTLE_NUM_CALLS=5
+      - API_THROTTLE_PERIOD_SECONDS=3
+      - USER_STORAGE_LIMIT_MB=1024
+    command: python manage.py runserver 0.0.0.0:8000
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  backend_storage:
+  backend_static:
+  backend_data:

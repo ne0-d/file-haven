@@ -3,9 +3,10 @@ FROM python:3.10
 WORKDIR /app
 
 # Install system dependencies
-RUN apt-get update && \
+RUN apt-get update -y && \
     apt-get install -y --no-install-recommends \
     build-essential \
+    libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
