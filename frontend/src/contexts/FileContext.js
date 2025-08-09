@@ -33,6 +33,8 @@ const ACTIONS = {
   SET_FILTERS: 'SET_FILTERS',
   SET_SORT: 'SET_SORT',
   CLEAR_ERROR: 'CLEAR_ERROR',
+  UPDATE_STORAGE_ON_UPLOAD: 'UPDATE_STORAGE_ON_UPLOAD',
+  UPDATE_STORAGE_ON_DELETE: 'UPDATE_STORAGE_ON_DELETE',
 };
 
 // Reducer function
@@ -91,6 +93,56 @@ const fileReducer = (state, action) => {
         sortBy: action.payload.sortBy,
         sortOrder: action.payload.sortOrder,
       };
+
+    case ACTIONS.UPDATE_STORAGE_ON_UPLOAD: {
+      if (!state.storageStats) return state; // Safety check
+      const { newFile } = action.payload;
+
+      const newStats = { ...state.storageStats };
+      
+      // Update original storage (what it would be without deduplication)
+      newStats.original_storage_used += newFile.size;
+      
+      // Only update physical storage if the file is NOT a duplicate reference
+      if (!newFile.is_reference) {
+        newStats.total_storage_used += newFile.size;
+      }
+      
+      // Recalculate savings
+      newStats.storage_savings = newStats.original_storage_used - newStats.total_storage_used;
+      newStats.savings_percentage = newStats.original_storage_used > 0 
+        ? (newStats.storage_savings / newStats.original_storage_used * 100) 
+        : 0;
+
+      return { ...state, storageStats: newStats };
+    }
+
+    case ACTIONS.UPDATE_STORAGE_ON_DELETE: {
+      if (!state.storageStats) return state; // Safety check
+      const { deletedFile } = action.payload;
+
+      const newStats = { ...state.storageStats };
+
+      // Update original storage
+      newStats.original_storage_used -= deletedFile.size;
+
+      // Only update physical storage if the file was NOT a reference
+      // And if it was the last reference (which we have to assume for now)
+      // Note: This part is a slight approximation, as the frontend doesn't know
+      // if it was the *last* reference. The backend knows the truth. Re-fetching
+      // on delete might still be the most accurate, but for speed, we approximate.
+      if (!deletedFile.is_reference) {
+        newStats.total_storage_used -= deletedFile.size;
+      }
+      
+      // Recalculate savings
+      newStats.storage_savings = newStats.original_storage_used - newStats.total_storage_used;
+      newStats.savings_percentage = newStats.original_storage_used > 0 
+        ? (newStats.storage_savings / newStats.original_storage_used * 100) 
+        : 0;
+
+      return { ...state, storageStats: newStats };
+    }
     
     default:
       return state;
@@ -176,6 +228,8 @@ export const FileProvider = ({ children }) => {
       const uploadedFile = response.data;
       
       dispatch({ type: ACTIONS.ADD_FILE, payload: uploadedFile });
+      dispatch({ type: ACTIONS.UPDATE_STORAGE_ON_UPLOAD, payload: { newFile: uploadedFile } });
+
       await loadFileTypes();
       await loadStorageStats(); // Refresh storage stats after upload
       
@@ -194,12 +248,15 @@ export const FileProvider = ({ children }) => {
   }, [loadStorageStats, loadFileTypes]);
 
   const deleteFile = useCallback(async (fileId) => {
+    const fileToDelete = state.files.find(f => f.id === fileId);
+    if (!fileToDelete) return;
     try {
       dispatch({ type: ACTIONS.SET_LOADING, payload: true });
       dispatch({ type: ACTIONS.CLEAR_ERROR });
 
       await fileAPI.deleteFile(fileId);
       dispatch({ type: ACTIONS.REMOVE_FILE, payload: fileId });
+      dispatch({ type: ACTIONS.UPDATE_STORAGE_ON_DELETE, payload: { deletedFile: fileToDelete } });
       await loadFileTypes();
       await loadStorageStats(); // Refresh storage stats after delete
       
@@ -209,7 +266,7 @@ export const FileProvider = ({ children }) => {
       toast.error(error.message);
       throw error;
     }
-  }, [loadStorageStats,loadFileTypes]);
+  }, [state.files, loadStorageStats, loadFileTypes]);
 
   // These functions just dispatch state changes, they don't need useCallback
   const setSearchTerm = (term) => {

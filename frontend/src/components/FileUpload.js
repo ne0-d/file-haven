@@ -9,14 +9,14 @@ import {
 import { useFiles } from '../contexts/FileContext';
 import { formatFileSize } from '../services/api';
 
-const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; 
+const MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024; 
 
 const FileUpload = () => {
   const { uploadFile, loading } = useFiles();
   const [uploadProgress, setUploadProgress] = useState({});
   const [dragActive, setDragActive] = useState(false);
 
-  const onDrop = useCallback(async (acceptedFiles) => {
+  const onDropAccepted = useCallback(async (acceptedFiles) => {
     for (const file of acceptedFiles) {
       try {
         setUploadProgress(prev => ({
@@ -31,7 +31,6 @@ const FileUpload = () => {
           [file.name]: { status: 'success', progress: 100, fileSize: file.size }
         }));
 
-        // Clear success status after 3 seconds
         setTimeout(() => {
           setUploadProgress(prev => {
             const newProgress = { ...prev };
@@ -43,10 +42,9 @@ const FileUpload = () => {
       } catch (error) {
         setUploadProgress(prev => ({
           ...prev,
-          [file.name]: { status: 'error', progress: 0, error: error.message }
+          [file.name]: { status: 'error', progress: 0, error: error.message, fileSize: file.size }
         }));
 
-        // Clear error status after 5 seconds
         setTimeout(() => {
           setUploadProgress(prev => {
             const newProgress = { ...prev };
@@ -58,14 +56,42 @@ const FileUpload = () => {
     }
   }, [uploadFile]);
 
+  const onDropRejected = useCallback((rejectedFiles) => {
+    for (const fileRejection of rejectedFiles) {
+      const { file, errors } = fileRejection;
+      const errorMessage = errors[0]?.message || 'File was rejected.';
+
+      setUploadProgress(prev => ({
+        ...prev,
+        [file.name]: {
+          status: 'error',
+          progress: 0,
+          fileSize: file.size,
+          error: errorMessage,
+        }
+      }));
+      
+      // Auto-clear the error from the list after 5 seconds
+      setTimeout(() => {
+        setUploadProgress(prev => {
+          const newProgress = { ...prev };
+          delete newProgress[file.name];
+          return newProgress;
+        });
+      }, 5000);
+    }
+  }, []);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
+    onDropAccepted, 
+    onDropRejected, 
     disabled: loading,
-    maxSize: MAX_FILE_SIZE_BYTES,
     multiple: true,
+    maxSize: MAX_FILE_SIZE_BYTES,
     onDragEnter: () => setDragActive(true),
     onDragLeave: () => setDragActive(false),
   });
+
 
   const getUploadStatusIcon = (status) => {
     switch (status) {

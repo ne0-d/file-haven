@@ -42,7 +42,6 @@ const StorageStats = () => {
     return 'text-primary-600 bg-primary-50'; // Default is primary color
   };
 
-  // FIX 2: Create a dedicated helper for the progress bar fill color.
   // This is cleaner than the long ternary operator.
   const getProgressBarColor = (percentage) => {
     if (percentage >= 90) return 'bg-danger-500';
@@ -83,7 +82,6 @@ const StorageStats = () => {
       {/* Main Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {stats.map((stat) => {
-          // FIX 3: Apply the dynamic color classes to the 'Physical Space Used' card.
           const isPhysicalStat = stat.id === 'physical';
           const dynamicColorClasses = isPhysicalStat ? getStatusColorClasses(currentPercentage) : `${stat.color} ${stat.bgColor}`;
 
@@ -130,7 +128,7 @@ const StorageStats = () => {
           </div>
           
           <div className="flex justify-between text-sm text-gray-600">
-            <span>0 GB</span>
+            <span>{storageStats.total_storage_used}</span>
             <span>1 GB</span>
           </div>
         </div>
