@@ -27,9 +27,9 @@ const StorageStats = () => {
   }
 
   const getStoragePercentage = () => {
-    // Assuming a default storage limit of 1GB for demo purposes
-    const storageLimit = 1024 * 1024 * 1024; // 1GB in bytes
-    return Math.min((storageStats.total_storage_used / storageLimit) * 100, 100);
+    // Assuming a default storage limit of 10 MB for demo purposes
+    const storageLimit = 10 * 1024 * 1024; // 10 MB in bytes
+    return ((storageStats.total_storage_used / storageLimit) * 100);
   };
 
   const currentPercentage = getStoragePercentage();
@@ -123,13 +123,13 @@ const StorageStats = () => {
             {/* FIX 4: Cleaned up the progress bar to use the new helper function */}
             <div 
               className={`h-3 rounded-full transition-all duration-300 ${getProgressBarColor(currentPercentage)}`}
-              style={{ width: `${currentPercentage}%` }}
+              style={{ width: `${Math.min(currentPercentage,100)}%` }}
             ></div>
           </div>
           
           <div className="flex justify-between text-sm text-gray-600">
             <span>{storageStats.total_storage_used}</span>
-            <span>1 GB</span>
+            <span>10 MB</span>
           </div>
         </div>
 

@@ -18,7 +18,7 @@ services:
       - DATABASE_URL=sqlite:////app/data/db.sqlite3
       - API_THROTTLE_NUM_CALLS=2
       - API_THROTTLE_PERIOD_SECONDS=1
-      - USER_STORAGE_LIMIT_MB=1024
+      - USER_STORAGE_LIMIT_MB=10
     restart: always
 
   frontend:
