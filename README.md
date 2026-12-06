@@ -1,44 +1,69 @@
 # FileHaven
 
-A full-stack file manager with **content-addressed storage** and **per-user deduplication**. Upload, browse, search, and delete files through a React UI backed by a Django REST API.
+A full-stack file manager with **content-addressed storage** and **per-user deduplication**. The React app is how you upload, browse, and delete files. The Django API stores each unique file once and gives every user their own filename and quota.
 
-Built as a personal project to practice multi-user APIs, efficient storage (one physical copy per unique file), and a Dockerized dev workflow.
+## Preview
 
-## Highlights
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>Library</strong><br>
+      Search and filter your files. Duplicates are marked as references instead of new copies.
+      <br><br>
+      <img src="docs/screenshots/files.png" width="260" alt="File library showing original and reference files">
+    </td>
+    <td width="33%" valign="top">
+      <strong>Upload</strong><br>
+      Drop a file in. Matching bytes reuse the blob already on disk.
+      <br><br>
+      <img src="docs/screenshots/upload.png" width="260" alt="Drag-and-drop upload">
+    </td>
+    <td width="33%" valign="top">
+      <strong>Savings</strong><br>
+      See bytes actually stored versus what the library would cost without deduplication.
+      <br><br>
+      <img src="docs/screenshots/statistics.png" width="260" alt="Storage usage and deduplication savings">
+    </td>
+  </tr>
+</table>
 
-- **SHA-256 deduplication** — identical uploads share one on-disk blob; users keep separate references and filenames
-- **User-scoped file library** — UUID-based identity header for demo multi-tenancy
-- **Storage analytics** — usage stats and savings from deduplication
-- **Filtering & search** — query files by name, type, size, and date
-- **Rate limiting** — upload throttling on the API
-- **Docker & local dev** — production-style compose stack or hot-reload dev setup
+## How it works
+
+| Piece | What it does |
+| --- | --- |
+| `PhysicalFile` | One on-disk blob per SHA-256 hash |
+| `File` | A user's filename pointing at that blob |
+| `UserProfile` | Quota for the person who first uploaded new bytes |
+| Delete | Removes the user's row, and the blob only when nothing else references it |
+
+Demo identity is a `UserId` header (`user1`, `user2`, `user3` in the header menu). It is not a login system.
+
+Other behavior you can try in the UI:
+
+- Filter the library by name, type, size, and date
+- Watch the storage bar update after upload and delete
+- Hit the API rate limit if you send requests faster than the configured burst
 
 ## Tech stack
 
 | Layer | Choices |
-|--------|---------|
+| --- | --- |
 | Backend | Django, Django REST Framework, SQLite |
 | Frontend | React 18, Tailwind CSS, React Router, Axios |
-| Ops | Docker Compose, Gunicorn, WhiteNoise, Nginx (frontend image) |
+| Run | Docker Compose, Gunicorn, WhiteNoise, Nginx |
 
-## Quick start (Docker)
+## Run it
+
+**Docker**
 
 ```bash
-# Production-style stack
 docker compose up --build -d
-
-# Development (hot reload)
-docker compose -f docker-compose.dev.yml up --build
 ```
 
-- **App:** http://localhost:3000  
-- **API:** http://localhost:8000/api  
-
-## Local development
-
-### Backend
+**Local**
 
 ```bash
+# API
 cd backend
 python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
@@ -48,40 +73,40 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-### Frontend
-
 ```bash
-cd frontend
+# UI, from frontend/
 npm install
 npm start
 ```
 
-Or use the helper script from the repo root:
+Or, from the repo root: `./start-local.sh`
 
-```bash
-./start-local.sh
-```
+- App: http://localhost:3000
+- API: http://localhost:8000/api
 
-## API overview
+The React dev server proxies `/api` to port 8000.
+
+## API
+
+Send `UserId` on every request. Uploads are `multipart/form-data` with `file` and `original_filename`. Default max upload size is 10 MB.
 
 | Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/api/files/` | List files (filters: name, type, size, date) |
-| `POST` | `/api/files/` | Upload (`multipart/form-data`, field `file`) |
-| `GET` | `/api/files/<id>/` | File metadata |
-| `DELETE` | `/api/files/<id>/` | Delete user reference; physical file removed when unused |
-| `GET` | `/api/files/storage_stats/` | Storage usage and deduplication savings |
+| --- | --- | --- |
+| `GET` | `/api/files/` | List the current user's files |
+| `POST` | `/api/files/` | Upload, or attach a reference if the hash already exists |
+| `GET` | `/api/files/<id>/` | One file's metadata |
+| `DELETE` | `/api/files/<id>/` | Delete that user's reference |
+| `GET` | `/api/files/storage_stats/` | Usage and deduplication savings |
+| `GET` | `/api/files/file_types/` | MIME types in the current library |
 
-Authenticated demo users send a `User-Id` header (see frontend `api.js`). Max upload size defaults to **10 MB** (configurable in Django settings).
-
-## Project layout
+## Layout
 
 ```
 file-haven/
-├── backend/           # Django project (core, files, users)
-├── frontend/          # React SPA
+├── backend/            # Django project (core, files, users)
+├── frontend/           # React app
+├── docs/screenshots/   # README images
 ├── docker-compose.yml
-├── docker-compose.dev.yml
 └── start-local.sh
 ```
 
@@ -95,13 +120,10 @@ python manage.py test
 
 ## Troubleshooting
 
-**Ports in use** — change mapped ports in `docker-compose.yml`, or run `runserver` / `npm start` on alternate ports.
-
-**Upload failures** — check file size limits, `media/` permissions, and the browser network tab.
-
-**Reset DB (dev)** — remove `backend/data/db.sqlite3` and run `migrate` again.
-
-**Frontend weirdness** — reinstall `node_modules` and hard-refresh the browser.
+- **Port already in use.** Change the port in `docker-compose.yml`, or start Django / React on another port.
+- **Upload fails.** Check the size limit, `media/` permissions, and the browser network tab.
+- **Reset the dev database.** Delete `backend/data/db.sqlite3` and run `python manage.py migrate` again.
+- **UI looks stale.** Remove `frontend/node_modules`, run `npm install`, and hard-refresh the browser.
 
 ## Author
 
@@ -109,4 +131,4 @@ python manage.py test
 
 ## License
 
-MIT — use and modify freely; attribution appreciated.
+MIT. Use and modify it freely; attribution is appreciated.
